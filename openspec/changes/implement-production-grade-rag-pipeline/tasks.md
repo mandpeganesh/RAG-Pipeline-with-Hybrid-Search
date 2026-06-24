@@ -4,7 +4,7 @@
 - [x] 1.2 Lay out repo: `app/` (API), `core/` (domain), `ingestion/`, `retrieval/`, `generation/`, `workers/` (Celery), `eval/`, `infra/`, `tests/`
 - [x] 1.3 Add `docker-compose.dev.yaml` with Postgres (relational metadata, no pgvector), ChromaDB server, Redis, MinIO (object storage), Jaeger (OTLP collector) for local development
 - [x] 1.4 Author production-grade multi-stage `Dockerfile`s — `infra/docker/api.Dockerfile` and `infra/docker/worker.Dockerfile` — using `uv` for deterministic installs, non-root runtime user, slim Python 3.12 base, pinned digests, and `HEALTHCHECK` directives; include a `.dockerignore`
-- [ ] 1.5 Configure `ruff`, `mypy --strict`, `pytest`, `pytest-anyio`, and pre-commit hooks
+- [x] 1.5 Configure `ruff`, `mypy --strict`, `pytest`, `pytest-anyio`, and pre-commit hooks
 - [ ] 1.6 Set up GitHub Actions CI: lint, type-check, unit tests, integration tests against docker-compose stack, and a `build-images` job that builds the API and worker images with `docker buildx` (multi-arch amd64/arm64), runs Trivy vulnerability scan, and pushes to the registry tagged with the git SHA and `latest` on main
 - [ ] 1.7 Create `Settings` (pydantic-settings) loading from env / `.env`; document all required env vars in `README.md`
 - [ ] 1.8 Add Alembic migrations baseline; first migration creates schema with `tenants`, `sources`, `documents`, `chunks` (metadata only — no embedding column), `jobs`, `audit_log`, `tenant_budgets`, `query_embedding_cache`, `dedup_decisions`
