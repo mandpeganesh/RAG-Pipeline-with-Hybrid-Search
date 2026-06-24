@@ -1,0 +1,85 @@
+# Keep build contexts tiny and reproducible.
+# Anything listed here is excluded from `docker build` context.
+
+# Git & CI metadata
+.git
+.gitignore
+.gitattributes
+.github
+
+# Python / uv caches & artifacts
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+.coverage.*
+coverage.xml
+htmlcov
+.tox
+.nox
+.hypothesis
+*.egg-info
+build
+dist
+wheels
+
+# Virtualenvs (the image builds its own)
+.venv
+venv
+env
+
+# Editors & OS junk
+.vscode
+.idea
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Local secrets / env files — never bake into images
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local data / runtime state from docker-compose.dev.yaml
+data
+chroma_data
+bm25_snapshots
+minio_data
+postgres_data
+redis_data
+*.sqlite
+*.db
+
+# Docs & specs — runtime images don't need them
+docs
+openspec
+README.md
+CHANGELOG.md
+LICENSE
+*.md
+!app/**/*.md
+
+# Container & infra sources (not needed inside the image itself)
+docker-compose*.yaml
+docker-compose*.yml
+infra/docker
+infra/helm
+infra/terraform
+infra/alerts
+
+# Tests aren't shipped in production images
+tests
+**/tests
+**/test_*.py
+**/*_test.py
+
+# Memory / agent scratch
+/memories

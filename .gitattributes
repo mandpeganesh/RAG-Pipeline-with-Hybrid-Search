@@ -1,0 +1,27 @@
+# Normalize all text files to LF in the index. Keeps the mixed-line-ending
+# pre-commit hook idempotent on Windows (no flip-flop with core.autocrlf).
+* text=auto eol=lf
+
+# Lockfiles and configs: always LF, never treated as binary.
+*.py     text eol=lf
+*.toml   text eol=lf
+*.yaml   text eol=lf
+*.yml    text eol=lf
+*.md     text eol=lf
+*.json   text eol=lf
+*.lock   text eol=lf
+Dockerfile*  text eol=lf
+
+# Binary files — never normalize.
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.ico    binary
+*.pdf    binary
+*.zip    binary
+*.gz     binary
+*.tar    binary
+*.onnx   binary
+*.bin    binary
+*.safetensors  binary
