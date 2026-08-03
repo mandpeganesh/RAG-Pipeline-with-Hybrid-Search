@@ -1,0 +1,247 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  UV_VERSION: "0.7.13"
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+# ---------------------------------------------------------------------------
+# Job: lint
+# ---------------------------------------------------------------------------
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Set up Python
+        run: uv python install ${{ env.PYTHON_VERSION }}
+
+      - name: Install dev dependencies
+        run: uv sync --frozen --group dev --no-install-project
+
+      - name: Run ruff check
+        run: uv run ruff check .
+
+      - name: Run ruff format check
+        run: uv run ruff format --check .
+
+# ---------------------------------------------------------------------------
+# Job: type-check
+# ---------------------------------------------------------------------------
+  type-check:
+    name: Type-check (mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Set up Python
+        run: uv python install ${{ env.PYTHON_VERSION }}
+
+      - name: Install all dependencies (including stubs)
+        run: uv sync --frozen --group dev
+
+      - name: Run mypy
+        run: uv run mypy app core ingestion retrieval generation workers eval
+
+# ---------------------------------------------------------------------------
+# Job: unit-tests
+# ---------------------------------------------------------------------------
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Set up Python
+        run: uv python install ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: uv sync --frozen --group dev
+
+      - name: Run unit tests
+        run: |
+          uv run pytest tests/ \
+            -m "not integration" \
+            --tb=short \
+            --cov=app --cov=core --cov=ingestion \
+            --cov=retrieval --cov=generation --cov=workers \
+            --cov-report=xml \
+            --cov-report=term-missing \
+            -q
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-xml
+          path: coverage.xml
+          retention-days: 7
+
+# ---------------------------------------------------------------------------
+# Job: integration-tests
+# ---------------------------------------------------------------------------
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    services: {}  # Services defined via docker-compose below
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start docker-compose stack
+        run: |
+          docker compose -f docker-compose.dev.yaml up -d --wait
+        timeout-minutes: 5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Set up Python
+        run: uv python install ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: uv sync --frozen --group dev
+
+      - name: Run integration tests
+        env:
+          DATABASE_URL: "postgresql+asyncpg://rag:rag@localhost:5432/rag"
+          REDIS_URL: "redis://localhost:6379/0"
+          CHROMA_HOST: "localhost"
+          CHROMA_PORT: "8000"
+          MINIO_ENDPOINT: "localhost:9000"
+          MINIO_ACCESS_KEY: "minioadmin"
+          MINIO_SECRET_KEY: "minioadmin"
+          OTLP_ENDPOINT: "http://localhost:4317"
+        run: |
+          uv run pytest tests/ \
+            -m "integration" \
+            --tb=short \
+            -q
+
+      - name: Collect docker-compose logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.dev.yaml logs --no-color
+
+      - name: Tear down docker-compose stack
+        if: always()
+        run: docker compose -f docker-compose.dev.yaml down -v
+
+# ---------------------------------------------------------------------------
+# Job: build-images
+# Runs on push to main (publishes) and on PRs (build-only, no push).
+# ---------------------------------------------------------------------------
+  build-images:
+    name: Build & Push Images
+    runs-on: ubuntu-latest
+    needs: [lint, type-check, unit-tests]
+    permissions:
+      contents: read
+      packages: write
+      security-events: write  # Required for Trivy SARIF upload
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: api
+            dockerfile: infra/docker/api.Dockerfile
+          - image: worker
+            dockerfile: infra/docker/worker.Dockerfile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU (for cross-platform builds)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.image }}
+          tags: |
+            type=sha,format=long,prefix=sha-
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build image (${{ matrix.image }})
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          # Push only on main; load locally on PRs for Trivy scan
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      # Trivy scans the local image on PRs; on main it scans by digest from the registry.
+      - name: Determine image ref for Trivy
+        id: image-ref
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            # Use the first tag from the local build
+            echo "ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.image }}:sha-${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Trivy vulnerability scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.image-ref.outputs.ref }}
+          format: sarif
+          output: trivy-results-${{ matrix.image }}.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Upload Trivy scan results to GitHub Security
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-results-${{ matrix.image }}.sarif
+          category: trivy-${{ matrix.image }}
