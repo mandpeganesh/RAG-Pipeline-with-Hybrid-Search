@@ -1,7 +1,7 @@
 """SQLAlchemy ORM models for the RAG pipeline.
 
-All tables mirror the Alembic migration ``0001_initial_schema`` exactly.
-No embedding column is present — vectors live in ChromaDB.
+All tables mirror the Alembic migrations (0001_initial_schema + 0002_chunk_metadata_gin_idx)
+exactly.  No embedding column is present — vectors live in ChromaDB.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -166,6 +166,8 @@ class Chunk(Base):
     __table_args__ = (
         # Composite index used by retrieval filters (per-tenant non-tombstoned queries).
         Index("ix_chunks_tenant_tombstoned", "tenant_id", "tombstoned"),
+        # GIN index for efficient JSONB containment / existence queries on chunk metadata.
+        Index("ix_chunks_metadata_gin", "metadata", postgresql_using="gin"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -198,6 +200,11 @@ class Chunk(Base):
         index=True,
     )
     dedup_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Arbitrary connector-specific metadata (page numbers, section paths, …).
+    # Python name avoids clashing with DeclarativeBase.metadata; DB column is "metadata".
+    chunk_metadata: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", JSONB(astext_type=Text()), nullable=False, server_default="{}"
+    )
     # Populated once the chunk has been written to both ChromaDB and BM25.
     indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
