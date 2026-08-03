@@ -34,5 +34,6 @@ repos:
         additional_dependencies:
           - pydantic>=2.7,<3
           - pydantic-settings>=2.3,<3
+          - sqlalchemy>=2.0,<3
           - types-redis
           - types-requests

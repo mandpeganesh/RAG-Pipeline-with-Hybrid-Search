@@ -11,7 +11,7 @@
 
 ## 2. Data Layer & Tenancy
 
-- [ ] 2.1 Define SQLAlchemy ORM models for `Tenant`, `Source` (with `chunking_strategy`, `dedup_threshold`, `embedding_model`), `Document`, `Chunk` (metadata only: `tenant_id`, `doc_id`, `chunk_index`, `section_heading`, `chunking_strategy`, `char_count`, `token_count`, `sensitivity`, `tombstoned`, `content_hash`, `duplicate_of` nullable FK, `dedup_score` nullable, `indexed_at`), `Job`, `AuditLog`, `TenantBudget`, `DedupDecision`
+- [x] 2.1 Define SQLAlchemy ORM models for `Tenant`, `Source` (with `chunking_strategy`, `dedup_threshold`, `embedding_model`), `Document`, `Chunk` (metadata only: `tenant_id`, `doc_id`, `chunk_index`, `section_heading`, `chunking_strategy`, `char_count`, `token_count`, `sensitivity`, `tombstoned`, `content_hash`, `duplicate_of` nullable FK, `dedup_score` nullable, `indexed_at`), `Job`, `AuditLog`, `TenantBudget`, `DedupDecision`
 - [ ] 2.2 Implement `RequestContext` dataclass carrying `tenant_id`, `user_id`, `scopes`, `trace_id`
 - [ ] 2.3 Implement repository layer (`ChunkRepository`, `DocumentRepository`, `SourceRepository`, `JobRepository`) that auto-injects `WHERE tenant_id = :ctx.tenant_id` on every SQL query, and a `ChromaRepository` wrapper that auto-injects `where={"tenant_id": ctx.tenant_id}` on every ChromaDB call
 - [ ] 2.4 Add a ruff/AST lint rule (or `import-linter` contract) forbidding raw SQL or direct ChromaDB client calls outside `core/db/repositories/` and `core/vectorstore/`

@@ -39,11 +39,13 @@ _sync_url = _raw_url.replace("postgresql+asyncpg://", "postgresql+psycopg://").r
 config.set_main_option("sqlalchemy.url", _sync_url)
 
 # ---------------------------------------------------------------------------
-# Target metadata — wired in task 2.1 once ORM models exist.
+# Target metadata — import all models so they register with Base.metadata,
+# then hand it to Alembic for autogenerate / alembic check support.
 # ---------------------------------------------------------------------------
-# from core.db.base import Base
-# target_metadata = Base.metadata
-target_metadata = None
+import core.db.models  # noqa: E402, F401 — registers all ORM classes with Base
+from core.db.base import Base  # noqa: E402
+
+target_metadata = Base.metadata
 
 
 # ---------------------------------------------------------------------------
