@@ -7,7 +7,7 @@
 - [x] 1.5 Configure `ruff`, `mypy --strict`, `pytest`, `pytest-anyio`, and pre-commit hooks
 - [x] 1.6 Set up GitHub Actions CI: lint, type-check, unit tests, integration tests against docker-compose stack, and a `build-images` job that builds the API and worker images with `docker buildx` (multi-arch amd64/arm64), runs Trivy vulnerability scan, and pushes to the registry tagged with the git SHA and `latest` on main
 - [x] 1.7 Create `Settings` (pydantic-settings) loading from env / `.env`; document all required env vars in `README.md`
-- [ ] 1.8 Add Alembic migrations baseline; first migration creates schema with `tenants`, `sources`, `documents`, `chunks` (metadata only — no embedding column), `jobs`, `audit_log`, `tenant_budgets`, `query_embedding_cache`, `dedup_decisions`
+- [x] 1.8 Add Alembic migrations baseline; first migration creates schema with `tenants`, `sources`, `documents`, `chunks` (metadata only — no embedding column), `jobs`, `audit_log`, `tenant_budgets`, `query_embedding_cache`, `dedup_decisions`
 
 ## 2. Data Layer & Tenancy
 
