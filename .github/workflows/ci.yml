@@ -203,30 +203,46 @@ jobs:
             type=sha,format=long,prefix=sha-
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
-      - name: Build image (${{ matrix.image }})
-        id: build
+      # On PRs: build amd64-only so the image can be loaded into the local daemon
+      # (docker load does not support multi-platform manifests). On main: full
+      # multi-arch push to the registry.
+      - name: Build image (${{ matrix.image }}) — PR (amd64, load for Trivy)
+        id: build-pr
+        if: github.event_name == 'pull_request'
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ${{ matrix.dockerfile }}
-          platforms: linux/amd64,linux/arm64
-          # Push only on main; load locally on PRs for Trivy scan
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          load: ${{ github.event_name == 'pull_request' }}
+          platforms: linux/amd64
+          push: false
+          load: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
-      # Trivy scans the local image on PRs; on main it scans by digest from the registry.
+      - name: Build image (${{ matrix.image }}) — main (multi-arch, push)
+        id: build-main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      # Trivy scans the locally loaded image on PRs; the pushed digest on main.
       - name: Determine image ref for Trivy
         id: image-ref
         run: |
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            # Use the first tag from the local build
             echo "ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.image }}:sha-${{ github.sha }}" >> "$GITHUB_OUTPUT"
           else
-            echo "ref=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+            echo "ref=${{ steps.build-main.outputs.digest }}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Run Trivy vulnerability scan
