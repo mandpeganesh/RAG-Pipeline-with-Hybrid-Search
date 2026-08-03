@@ -136,7 +136,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "ARG", "PLR2004", "S106", "PLR0913", "TID251"]
+"tests/**" = ["S101", "ARG", "PLR2004", "S106", "PLR0913", "TID251", "ERA001"]
 "**/alembic/**" = ["ARG", "ERA", "N806", "TID251"]
 # Allowed modules: direct chromadb / sqlalchemy.text use is intentional here.
 "core/vectorstore/**" = ["TID251"]
