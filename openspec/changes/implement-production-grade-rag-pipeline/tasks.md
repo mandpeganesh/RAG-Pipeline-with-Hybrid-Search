@@ -15,7 +15,7 @@
 - [x] 2.2 Implement `RequestContext` dataclass carrying `tenant_id`, `user_id`, `scopes`, `trace_id`
 - [x] 2.3 Implement repository layer (`ChunkRepository`, `DocumentRepository`, `SourceRepository`, `JobRepository`) that auto-injects `WHERE tenant_id = :ctx.tenant_id` on every SQL query, and a `ChromaRepository` wrapper that auto-injects `where={"tenant_id": ctx.tenant_id}` on every ChromaDB call
 - [x] 2.4 Add a ruff/AST lint rule (or `import-linter` contract) forbidding raw SQL or direct ChromaDB client calls outside `core/db/repositories/` and `core/vectorstore/`
-- [ ] 2.5 Write repository unit tests including cross-tenant isolation tests for both SQL and ChromaDB paths (tenant A query returns 0 rows / 0 vectors for tenant B data)
+- [x] 2.5 Write repository unit tests including cross-tenant isolation tests for both SQL and ChromaDB paths (tenant A query returns 0 rows / 0 vectors for tenant B data)
 - [ ] 2.6 Add Alembic migration creating GIN index on `chunks.metadata` JSONB and a btree index on `chunks.duplicate_of`
 
 ## 3. Source Connectors & Document Loading
