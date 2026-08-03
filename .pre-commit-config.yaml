@@ -37,3 +37,4 @@ repos:
           - sqlalchemy>=2.0,<3
           - types-redis
           - types-requests
+          - chromadb-client>=0.5,<1
