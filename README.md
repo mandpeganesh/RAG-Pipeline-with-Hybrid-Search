@@ -21,6 +21,11 @@ cp .env.example .env   # then edit .env with your API keys
 uv run python -c "import fastapi, chromadb, langgraph; print('ok')"
 ```
 
+## Source connectors
+
+How to set up and try each document source (local folder, S3/MinIO, SharePoint, Confluence, Git):
+see [docs/connectors.md](docs/connectors.md).
+
 ## Environment variables
 
 All settings are loaded by `core/config.py` (pydantic-settings).
