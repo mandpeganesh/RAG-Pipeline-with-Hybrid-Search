@@ -45,7 +45,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     CELERY_LOGLEVEL=INFO
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends tini ca-certificates \
+ && apt-get install -y --no-install-recommends tini ca-certificates tesseract-ocr git \
  && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system --gid 10001 app \

@@ -12,11 +12,15 @@ The system SHALL support pluggable source connectors registered by type (`local_
 - **THEN** the system rejects the request with HTTP 400 and an error code `unknown_connector_type`
 
 ### Requirement: Document Loading and Normalization
-The system SHALL load raw documents from registered sources, extract text from supported formats (Markdown, HTML, PDF, DOCX, plain text), and produce a canonical normalized representation containing `doc_id`, `source_id`, `tenant_id`, `title`, `body_markdown`, `metadata` (author, last-modified, URL), and `content_hash` (sha256 of body).
+The system SHALL load raw documents from registered sources, extract text from supported formats (Markdown, HTML, PDF, DOCX, plain text, and PNG/JPEG images via OCR), and produce a canonical normalized representation containing `doc_id`, `source_id`, `tenant_id`, `title`, `body_markdown`, `metadata` (author, last-modified, URL), and `content_hash` (sha256 of body).
 
 #### Scenario: A PDF is ingested and normalized
 - **WHEN** the loader processes a PDF document from a registered source
 - **THEN** the system extracts text via OCR-aware parsing, produces a normalized record with non-empty `body_markdown` and a deterministic `content_hash`
+
+#### Scenario: An image is ingested via OCR
+- **WHEN** the loader processes a PNG or JPEG image from a registered source
+- **THEN** the system extracts its text via OCR and produces a normalized record; an image with no recognizable text is skipped with audit reason `empty_document`
 
 #### Scenario: Unsupported format is skipped with audit
 - **WHEN** the loader encounters a file with an unsupported MIME type (e.g., `application/zip`)

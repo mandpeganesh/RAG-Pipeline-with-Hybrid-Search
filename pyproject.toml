@@ -64,6 +64,15 @@ dependencies = [
     # ---- PII scrubbing ---------------------------------------------------------
     "presidio-analyzer>=2.2,<3",
     "presidio-anonymizer>=2.2,<3",
+
+    # ---- Source connectors & document parsing --------------------------------
+    "boto3>=1.35,<2",
+    "markdown-it-py>=3.0,<4",
+    "beautifulsoup4>=4.12,<5",
+    "pypdfium2>=4.30,<5",
+    "pytesseract>=0.3.13,<1",
+    "python-docx>=1.1,<2",
+    "pillow>=10.4,<12",
 ]
 
 [project.urls]
@@ -190,6 +199,10 @@ module = [
     "structlog.*",
     "prometheus_client.*",
     "sse_starlette.*",
+    "boto3.*",
+    "botocore.*",
+    "pytesseract.*",
+    "pypdfium2.*",
 ]
 ignore_missing_imports = true
 
