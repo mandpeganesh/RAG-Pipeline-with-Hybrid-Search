@@ -20,12 +20,14 @@
 
 ## 3. Source Connectors & Document Loading
 
-- [ ] 3.1 Define `SourceConnector` protocol with `list_documents(since) -> Iterable[RawDocRef]` and `fetch(ref) -> bytes` methods
-- [ ] 3.2 Implement `LocalFsConnector`, `S3Connector`, `ConfluenceConnector`, `SharePointConnector`, `GitConnector` (start with `LocalFsConnector` + `S3Connector` + `SharePointConnector` for v1; stub others behind a registry)
-- [ ] 3.3 Build connector registry keyed by `type`; surface `unknown_connector_type` error on unknown registration
-- [ ] 3.4 Implement format parsers: Markdown (`markdown-it-py`), HTML (`beautifulsoup4`), PDF (`pypdfium2` + OCR fallback `pytesseract`), DOCX (`python-docx`), plain text
-- [ ] 3.5 Implement `Normalizer.normalize(raw) -> NormalizedDoc` producing `body_markdown` + deterministic `content_hash`
-- [ ] 3.6 Unit tests: each parser produces stable hashes, unsupported MIME logs audit and returns `None`
+- [x] 3.1 Define `SourceConnector` protocol with `list_documents(since) -> Iterable[RawDocRef]` and `fetch(ref) -> bytes` methods
+- [x] 3.2 Implement `LocalFsConnector`, `S3Connector`, `ConfluenceConnector`, `SharePointConnector`, `GitConnector` (start with `LocalFsConnector` + `S3Connector` + `SharePointConnector` for v1; stub others behind a registry)
+- [x] 3.3 Build connector registry keyed by `type`; surface `unknown_connector_type` error on unknown registration
+- [x] 3.4 Implement format parsers: Markdown (`markdown-it-py`), HTML (`beautifulsoup4`), PDF (`pypdfium2` + OCR fallback `pytesseract`), DOCX (`python-docx`), plain text
+- [x] 3.5 Implement `Normalizer.normalize(raw) -> NormalizedDoc` producing `body_markdown` + deterministic `content_hash`
+- [x] 3.6 Unit tests: each parser produces stable hashes, unsupported MIME logs audit and returns `None`
+- [x] 3.7 Add image parser (PNG/JPEG) using `pytesseract` OCR
+- [x] 3.8 Replace the v1 stubs with real `ConfluenceConnector` (Confluence Cloud REST API v2, API token via env-var reference) and `GitConnector` (shallow `git clone` over HTTPS, optional token via env-var reference); unit tests for image OCR and both connectors
 
 ## 4. Chunking, Embedding, Dedup & PII Scrubbing
 
